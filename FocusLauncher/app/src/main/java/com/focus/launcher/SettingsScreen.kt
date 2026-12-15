@@ -215,6 +215,16 @@ fun SettingsScreen(
             LabeledSlider("Text size", "${(settings.appTextScale * 100).toInt()}%", settings.appTextScale, 0.7f..1.8f) {
                 settings.appTextScale = it
             }
+            LabeledSlider(
+                "Space between apps",
+                when {
+                    settings.appSpacing < 0.4f -> "Tight"
+                    settings.appSpacing < 1.3f -> "Normal"
+                    else -> "Airy"
+                },
+                settings.appSpacing,
+                0f..2.5f,
+            ) { settings.appSpacing = it }
             Label("Note under the clock")
             OutlinedTextField(
                 value = settings.homeNote,

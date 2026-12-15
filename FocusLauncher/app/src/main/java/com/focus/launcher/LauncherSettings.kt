@@ -123,6 +123,8 @@ class LauncherSettings(context: Context) {
     var homeNote by string("home_note", "")
     var homeColumns by int("home_columns", 1)
     var appTextScale by float("app_text_scale", 1f)
+    /** Space between app names on the home screen: 0 is tight, 1 the default, 2.5 airy. */
+    var appSpacing by float("app_spacing", 1f)
     private var worldClocksRaw by string("world_clocks", "")
 
     /** Up to four time-zone ids shown as small clocks under the main one. */

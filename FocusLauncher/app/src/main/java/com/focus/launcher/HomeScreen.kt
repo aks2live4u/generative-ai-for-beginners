@@ -318,10 +318,10 @@ private fun EssentialsList(
                         modifier = Modifier
                             .weight(1f)
                             .padding(end = if (columns == 2) 14.dp else 0.dp)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = 40.dp)
                             .clip(MaterialTheme.shapes.small)
                             .clickable(role = Role.Button, onClickLabel = "Open ${app.label}") { onOpen(app) }
-                            .padding(vertical = 9.dp),
+                            .padding(vertical = (9 * settings.appSpacing).dp),
                     )
                 }
                 if (row.size < columns) Spacer(Modifier.weight(1f))
