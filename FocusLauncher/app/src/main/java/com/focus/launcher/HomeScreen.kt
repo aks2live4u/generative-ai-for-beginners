@@ -70,6 +70,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
@@ -179,7 +180,7 @@ fun HomeScreen(
                 )
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(4.dp))
             ClockView(settings.clockStyle, settings.use24h, look, settings.clockScale)
             HomeSubtitle(settings, look, screenTimeMs, skippedAt)
             WorldClocksRow(settings, look)
@@ -469,7 +470,7 @@ fun ClockView(style: ClockStyle, use24h: Boolean, look: HomeLook, userScale: Flo
     val weight = look.clockWeight
 
     when (style) {
-        ClockStyle.DIGITAL -> Row(Modifier.trimBelowBaseline((14 * scale).dp)) {
+        ClockStyle.DIGITAL -> Row(Modifier.trimToDigits((92 * scale).sp, (14 * scale).dp)) {
             Text(
                 "$hh:$mm",
                 modifier = Modifier.alignByBaseline(),
@@ -597,15 +598,21 @@ fun timeInWords(hour: Int, minute: Int): String {
 }
 
 /**
- * Ends the layout a little below the text's first baseline. Display and script fonts reserve
- * deep descent space under digits, which otherwise opens a big gap under the clock.
+ * Fits the clock's box to its digits. Display and script fonts reserve tall empty space above
+ * and below their figures, which pushes the clock down and the date away. Measured from the
+ * baseline, the box keeps the figure height (about 0.8 of the font size) above it and [descent]
+ * below, whatever the font.
  */
-fun Modifier.trimBelowBaseline(descent: Dp): Modifier = this.layout { measurable, constraints ->
+fun Modifier.trimToDigits(fontSize: TextUnit, descent: Dp): Modifier = this.layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
     val baseline = placeable[FirstBaseline]
-    val height = if (baseline == AlignmentLine.Unspecified) placeable.height
-    else (baseline + descent.roundToPx()).coerceAtMost(placeable.height)
-    layout(placeable.width, height) { placeable.place(0, 0) }
+    if (baseline == AlignmentLine.Unspecified) {
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    } else {
+        val top = (baseline - (fontSize.toPx() * 0.8f).toInt()).coerceAtLeast(0)
+        val bottom = (baseline + descent.roundToPx()).coerceAtMost(placeable.height)
+        layout(placeable.width, bottom - top) { placeable.place(0, -top) }
+    }
 }
 
 /** The decoded wallpaper photo, kept once in memory for the current wallpaper version. */
