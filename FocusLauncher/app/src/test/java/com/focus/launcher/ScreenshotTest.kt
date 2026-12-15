@@ -118,6 +118,59 @@ class ScreenshotTest {
         shot("01b_home_world_clocks") { HomeScreenHost(s, true) }
     }
 
+    /** A synthetic photo (dusk sky, sun, hills) so glass panes have real detail to blur. */
+    private fun photoWallpaper(s: LauncherSettings) {
+        val w = 1080; val h = 2340
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        p.shader = android.graphics.LinearGradient(0f, 0f, 0f, h.toFloat(),
+            intArrayOf(0xFF1B2A5C.toInt(), 0xFF7A3E6B.toInt(), 0xFFE58A4E.toInt()), floatArrayOf(0f, 0.55f, 1f),
+            android.graphics.Shader.TileMode.CLAMP)
+        c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), p)
+        p.shader = null
+        p.color = 0xFFFFD08A.toInt(); c.drawCircle(760f, 1450f, 210f, p)
+        p.color = 0xFF2A1E3A.toInt(); c.drawCircle(200f, 2300f, 700f, p)
+        p.color = 0xFF3B2546.toInt(); c.drawCircle(1000f, 2450f, 650f, p)
+        p.color = 0xFFFFFFFF.toInt()
+        listOf(120 to 200, 400 to 120, 900 to 300, 650 to 520, 220 to 700, 980 to 860).forEach { (x, y) -> c.drawCircle(x.toFloat(), y.toFloat(), 4f, p) }
+        Media.wallpaperFile(compose.activity).outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        s.wallpaperMode = WallpaperMode.PHOTO
+        s.wallpaperVersion = s.wallpaperVersion + 1
+        s.dim = 0.15f
+    }
+
+    @Test fun home_glass_photo() {
+        val s = settings {
+            worldClocks = listOf("Europe/London", "America/New_York")
+            clockFont = FontChoice.SATISFY; textFont = FontChoice.SATISFY
+            homeNote = "Trust the Process"; homeColumns = 2
+        }
+        photoWallpaper(s)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalFixedNow provides now) { FocusTheme { HomeScreenHost(s, true) } }
+        }
+        // Let the wallpaper decode on the IO dispatcher, then settle.
+        Thread.sleep(800)
+        compose.mainClock.advanceTimeBy(1_200)
+        compose.onRoot().captureRoboImage("build/screens/01c_home_glass_photo.png")
+    }
+
+    @Test fun pause_glass_photo() {
+        val s = settings { pauseSeconds = 15 }
+        photoWallpaper(s)
+        s.recordOpen("com.instagram.android")
+        val app = apps.first { it.label == "Instagram" }
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            CompositionLocalProvider(LocalFixedNow provides now) { FocusTheme { PauseScreen(app, s, onProceed = { _, _ -> }, onCancel = {}) } }
+        }
+        Thread.sleep(800)
+        compose.mainClock.advanceTimeBy(6_000)
+        compose.onRoot().captureRoboImage("build/screens/09d_pause_glass_photo.png")
+    }
+
     @Test fun home_words_serif() {
         val s = settings {
             clockStyle = ClockStyle.WORDS; clockFont = FontChoice.INSTRUMENT_SERIF; textFont = FontChoice.INSTRUMENT_SERIF

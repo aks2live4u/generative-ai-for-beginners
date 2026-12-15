@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -138,7 +139,8 @@ fun HomeScreen(
     val openSettings by rememberUpdatedState(onOpenSettings)
     val swipeThreshold = with(LocalDensity.current) { 64.dp.toPx() }
 
-    Box(
+    GlassHost(
+        settings,
         Modifier
             .fillMaxSize()
             .pointerInput(Unit) { detectTapGestures(onLongPress = { openSettings() }) }
@@ -352,26 +354,33 @@ private fun EmptyHome(look: HomeLook, onOpenSettings: () -> Unit) {
 
 @Composable
 private fun HomeFooter(look: HomeLook, onOpenWall: () -> Unit, onOpenSettings: () -> Unit) {
-    val tone = look.color.copy(alpha = 0.78f)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+    // A glass dock: the two ways out of the home screen, on one frosted bar in thumb reach.
+    val tone = look.color.copy(alpha = 0.9f)
+    Glass(
+        RoundedCornerShape(28.dp),
+        Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 12.dp),
+        onLight = !look.color.isLight(),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clip(MaterialTheme.shapes.small)
-                .clickable(role = Role.Button, onClickLabel = "Open everything else", onClick = onOpenWall)
-                .padding(end = 12.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp).padding(start = 6.dp, end = 4.dp),
         ) {
-            Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = tone, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Everything else", color = tone, style = MaterialTheme.typography.labelLarge)
-        }
-        Spacer(Modifier.weight(1f))
-        IconButton(onClick = onOpenSettings) {
-            Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = tone, modifier = Modifier.size(20.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .clickable(role = Role.Button, onClickLabel = "Open everything else", onClick = onOpenWall)
+                    .padding(start = 12.dp, end = 16.dp),
+            ) {
+                Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = tone, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Everything else", color = tone, style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Filled.Settings, contentDescription = "Settings", tint = tone, modifier = Modifier.size(20.dp))
+            }
         }
     }
 }
@@ -379,28 +388,26 @@ private fun HomeFooter(look: HomeLook, onOpenWall: () -> Unit, onOpenSettings: (
 /** A quiet card for one-off prompts on the home screen (default launcher, first run). */
 @Composable
 private fun HomeNotice(look: HomeLook, title: String, body: String, action: String, onAction: () -> Unit) {
-    val light = look.color.isLight()
-    val ground = if (light) Color.Black.copy(alpha = 0.42f) else Color.White.copy(alpha = 0.55f)
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp)
-            .clip(MaterialTheme.shapes.medium)
-            .background(ground)
-            .clickable(role = Role.Button, onClick = onAction)
-            .padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = look.color, style = MaterialTheme.typography.titleSmall)
-            Text(
-                body,
-                color = look.color.copy(alpha = 0.8f),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 2.dp),
-            )
+    val onLight = !look.color.isLight()
+    Glass(RoundedCornerShape(22.dp), Modifier.fillMaxWidth().padding(top = 12.dp), onLight = onLight) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button, onClick = onAction)
+                .padding(start = 18.dp, end = 8.dp, top = 14.dp, bottom = 14.dp),
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(title, color = look.color, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    body,
+                    color = look.color.copy(alpha = 0.82f),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+            }
+            TextButton(onClick = onAction) { Text(action, color = if (onLight) MoonDeep else Moon) }
         }
-        TextButton(onClick = onAction) { Text(action, color = if (light) Moon else MoonDeep) }
     }
 }
 
@@ -415,8 +422,13 @@ fun WallpaperLayer(settings: LauncherSettings, modifier: Modifier = Modifier.fil
             )
         )
         WallpaperMode.PHOTO -> {
-            val bitmap by produceState<ImageBitmap?>(null, settings.wallpaperVersion) {
-                value = withContext(Dispatchers.IO) { Media.loadWallpaper(context)?.asImageBitmap() }
+            // One decoded copy shared by the home screen and every glass pane that redraws it.
+            val version = settings.wallpaperVersion
+            val bitmap by produceState(WallpaperCache.get(version), version) {
+                if (value == null) {
+                    value = withContext(Dispatchers.IO) { Media.loadWallpaper(context)?.asImageBitmap() }
+                        ?.also { WallpaperCache.put(version, it) }
+                }
             }
             Box(modifier.background(Ink))
             bitmap?.let {
@@ -594,4 +606,12 @@ fun Modifier.trimBelowBaseline(descent: Dp): Modifier = this.layout { measurable
     val height = if (baseline == AlignmentLine.Unspecified) placeable.height
     else (baseline + descent.roundToPx()).coerceAtMost(placeable.height)
     layout(placeable.width, height) { placeable.place(0, 0) }
+}
+
+/** The decoded wallpaper photo, kept once in memory for the current wallpaper version. */
+object WallpaperCache {
+    private var version = -1
+    private var bitmap: ImageBitmap? = null
+    fun get(v: Int): ImageBitmap? = if (v == version) bitmap else null
+    fun put(v: Int, b: ImageBitmap) { version = v; bitmap = b }
 }

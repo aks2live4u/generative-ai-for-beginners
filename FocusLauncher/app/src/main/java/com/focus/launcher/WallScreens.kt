@@ -9,6 +9,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -58,6 +59,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
@@ -76,6 +78,7 @@ import kotlinx.coroutines.withContext
  */
 @Composable
 private fun FocusScaffold(
+    settings: LauncherSettings,
     primary: String,
     onPrimary: () -> Unit,
     secondary: String?,
@@ -83,10 +86,11 @@ private fun FocusScaffold(
     onSecondary: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    Box(Modifier.fillMaxSize()) {
+    FrostedGround(settings)
     Column(
         Modifier
             .fillMaxSize()
-            .background(Ink)
             .systemBarsPadding()
             .padding(horizontal = 24.dp)
     ) {
@@ -111,6 +115,7 @@ private fun FocusScaffold(
         } else {
             Spacer(Modifier.height(24.dp))
         }
+    }
     }
 }
 
@@ -146,10 +151,11 @@ fun WallScreen(
         else -> apps
     }
 
+    Box(Modifier.fillMaxSize()) {
+    FrostedGround(settings, scrim = 0.7f)
     Column(
         Modifier
             .fillMaxSize()
-            .background(Ink)
             .systemBarsPadding()
             .imePadding()
     ) {
@@ -173,10 +179,10 @@ fun WallScreen(
             shape = MaterialTheme.shapes.large,
             textStyle = MaterialTheme.typography.bodyLarge,
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Surface1,
-                focusedContainerColor = Surface1,
-                unfocusedBorderColor = Hairline,
-                focusedBorderColor = Muted,
+                unfocusedContainerColor = Color.White.copy(alpha = 0.07f),
+                focusedContainerColor = Color.White.copy(alpha = 0.10f),
+                unfocusedBorderColor = Color.White.copy(alpha = 0.16f),
+                focusedBorderColor = Moon.copy(alpha = 0.7f),
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { if (!waiting) shown.firstOrNull()?.let(onOpen) }),
@@ -261,6 +267,7 @@ fun WallScreen(
             color = Muted,
             modifier = Modifier.padding(horizontal = 28.dp, vertical = 14.dp),
         )
+    }
     }
 
     menuFor?.let { app ->
@@ -384,7 +391,7 @@ fun PauseScreen(
     }.joinToString("  ·  ")
 
     if (settings.limitReached(app.pkg)) {
-        FocusScaffold(primary = "Back home", onPrimary = onCancel, secondary = null, secondaryEnabled = false, onSecondary = {}) {
+        FocusScaffold(settings, primary = "Back home", onPrimary = onCancel, secondary = null, secondaryEnabled = false, onSecondary = {}) {
             Text(app.label, style = MaterialTheme.typography.headlineMedium, color = Star, textAlign = TextAlign.Center)
             StarRow(opens, limit, Modifier.padding(top = 16.dp, bottom = 48.dp))
             Text(
@@ -407,6 +414,7 @@ fun PauseScreen(
     val intentionMissing = ask != null && intention.trim().length < 3
     val ready = countdown.done && reason != null && !intentionMissing
     FocusScaffold(
+        settings,
         primary = "Not now, take me home",
         onPrimary = onCancel,
         secondary = when {
@@ -466,7 +474,7 @@ fun PauseScreen(
                     },
                     label = { Text(r.label) },
                     colors = FilterChipDefaults.filterChipColors(
-                        containerColor = Ink,
+                        containerColor = Color.White.copy(alpha = 0.05f),
                         labelColor = Muted,
                         selectedContainerColor = MoonDeep,
                         selectedLabelColor = Moon,
@@ -523,7 +531,7 @@ fun PauseScreen(
                         onClick = { session = m },
                         label = { Text(if (m == 0) "No reminder" else "$m min") },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = Ink,
+                            containerColor = Color.White.copy(alpha = 0.05f),
                             labelColor = Muted,
                             selectedContainerColor = Surface3,
                             selectedLabelColor = Star,

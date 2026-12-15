@@ -108,23 +108,14 @@ fun WorldClocksRow(settings: LauncherSettings, look: HomeLook) {
     val timeSize = (26 * look.clockSize * look.textSize.coerceAtMost(1.4f)).sp
     val labelSize = (12 * look.textSize.coerceAtMost(1.3f)).sp
 
-    // A lifted panel: tonal ground with a faint top highlight, a fine rim and a soft shadow,
-    // so the cities read as their own layer between the clock and the apps.
+    // A pane of frosted glass: the wallpaper shows through, blurred, so the cities float as
+    // their own layer between the clock and the apps.
     val onLight = !look.color.isLight()
-    val shape = RoundedCornerShape(22.dp)
-    val ink = if (onLight) Color.Black else Color.White
-    val ground = Brush.verticalGradient(listOf(ink.copy(alpha = 0.10f), ink.copy(alpha = 0.045f)))
-    val rule = look.color.copy(alpha = 0.14f)
+    val shape = RoundedCornerShape(24.dp)
+    val rule = look.color.copy(alpha = 0.16f)
 
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(top = 16.dp)
-            .shadow(elevation = 14.dp, shape = shape, ambientColor = Color.Black, spotColor = Color.Black)
-            .clip(shape)
-            .background(ground)
-            .border(1.dp, Brush.verticalGradient(listOf(ink.copy(alpha = 0.16f), ink.copy(alpha = 0.05f))), shape)
-    ) {
+    Glass(shape, Modifier.fillMaxWidth().padding(top = 16.dp), onLight = onLight) {
+    Column(Modifier.fillMaxWidth()) {
         zones.chunked(perRow).forEachIndexed { rowIndex, row ->
             if (rowIndex > 0) Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(1.dp).background(rule))
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -169,6 +160,7 @@ fun WorldClocksRow(settings: LauncherSettings, look: HomeLook) {
                 }
             }
         }
+    }
     }
 }
 
