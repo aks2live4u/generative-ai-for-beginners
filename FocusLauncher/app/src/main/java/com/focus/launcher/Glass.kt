@@ -59,7 +59,10 @@ fun GlassHost(settings: LauncherSettings, modifier: Modifier = Modifier, content
 
 /** The wallpaper behind everything, blurred and darkened: the ground for the pause and the wall. */
 @Composable
-fun FrostedGround(settings: LauncherSettings, scrim: Float = 0.62f) {
+fun FrostedGround(settings: LauncherSettings, scrim: Float = 0.66f) {
+    // Without blur (Android 11 and older) the wallpaper would show through sharp, so the frost
+    // gets thicker there: text on top must stay readable either way.
+    val frost = if (canBlur) scrim else (scrim + 0.22f).coerceAtMost(0.94f)
     Box(Modifier.fillMaxSize().background(Ink))
     if (settings.wallpaperMode != WallpaperMode.SYSTEM) {
         Box(Modifier.fillMaxSize().then(if (canBlur) Modifier.blur(36.dp, BlurredEdgeTreatment.Rectangle) else Modifier)) {
@@ -69,7 +72,7 @@ fun FrostedGround(settings: LauncherSettings, scrim: Float = 0.62f) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Ink.copy(alpha = scrim - 0.08f), Ink.copy(alpha = scrim + 0.12f))))
+            .background(Brush.verticalGradient(listOf(Ink.copy(alpha = frost - 0.06f), Ink.copy(alpha = (frost + 0.14f).coerceAtMost(0.96f)))))
     )
 }
 

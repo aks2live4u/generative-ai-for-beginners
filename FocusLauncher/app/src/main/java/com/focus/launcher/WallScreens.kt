@@ -152,7 +152,7 @@ fun WallScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-    FrostedGround(settings, scrim = 0.7f)
+    FrostedGround(settings, scrim = 0.74f)
     Column(
         Modifier
             .fillMaxSize()

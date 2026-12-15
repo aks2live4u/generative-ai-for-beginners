@@ -50,6 +50,9 @@ aimless browsing.
 - **Name it.** From the third open of the day, every purposeful reason asks "what exactly?".
 - **The wall waits while you type.** Results appear after a few seconds; backing out before that
   counts as a skipped distraction, and the home screen briefly says "Good call".
+- **Frosted glass.** The world clocks, home notices and the bottom dock are panes of frosted glass:
+  your wallpaper shows through them, blurred (Android 12 and newer; older phones get a frosted tint).
+  The pause and the wall sit on your own wallpaper, heavily frosted.
 
 ## Gestures
 
