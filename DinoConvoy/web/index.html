@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Dino Convoy</title>
+<style>
+:root{--sign:#f7bd22;--ink:#15160f;--bone:#f4eedb;--fire:#e2571e;--teal:#7dffe6;--top:max(14px,env(safe-area-inset-top));--bot:max(18px,env(safe-area-inset-bottom));--f:"Roboto Condensed","sans-serif-condensed","Arial Narrow",sans-serif}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#0d130f;color:var(--bone);font:700 17px/1.3 var(--f);touch-action:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+[data-screen=title] #hud,[data-screen=done] #hud{visibility:hidden}
+#bar{position:absolute;top:var(--top);left:14px;right:14px;display:flex;align-items:flex-start;gap:12px}
+#hp{flex:1;height:22px;background:rgba(10,14,11,.7);border:2px solid var(--ink);transform:skewX(-14deg);overflow:hidden;margin-top:2px}
+#hp i,#boss i{display:block;height:100%;transform-origin:left;transition:transform .18s}
+#hp i{background:#58d68a}#hp.low i{background:#ff4a36;animation:blink .4s infinite alternate}
+#score{font-size:28px;font-weight:900;line-height:26px;min-width:84px;text-align:right;font-variant-numeric:tabular-nums}
+#pausebtn{pointer-events:auto;width:48px;height:48px;margin:-10px -8px 0 0;display:grid;place-items:center}
+#pausebtn::before{content:"";width:16px;height:20px;border:solid var(--bone);border-width:0 6px;filter:drop-shadow(0 2px 0 rgba(0,0,0,.5))}
+#combo{position:absolute;top:calc(var(--top) + 32px);left:16px;font-size:21px;font-weight:900;font-style:italic;color:var(--sign);white-space:pre}
+#boss{position:absolute;top:calc(var(--top) + 64px);left:14px;right:14px;opacity:0;transition:opacity .3s}#boss.on{opacity:1}
+#boss span{font-size:15px;font-weight:900}#boss div{height:10px;background:rgba(10,14,11,.7);border:2px solid var(--ink)}#boss i{background:var(--fire)}
+.msg{position:absolute;left:0;right:0;text-align:center;opacity:0;padding:0 16px}
+#banner{top:27%}#banner b{display:block;font-size:min(var(--fs,15vw),64px);line-height:1;font-weight:900;font-style:italic;color:var(--sign);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)}#banner span{display:inline-block;margin-top:12px;font-size:20px}
+#banner.go{animation:slam 2.6s both}
+#flash{top:36%;font-size:min(13vw,54px);font-weight:900;font-style:italic;-webkit-text-stroke:2px var(--ink);text-shadow:0 4px 0 var(--ink)}#flash.go{animation:slam 1.1s both}
+#warn{top:30%;padding:12px 16px;background:repeating-linear-gradient(-45deg,var(--sign) 0 18px,var(--ink) 18px 36px) 0 0/100% 8px no-repeat,repeating-linear-gradient(-45deg,var(--sign) 0 18px,var(--ink) 18px 36px) 0 100%/100% 8px no-repeat,rgba(21,22,15,.82);font-size:26px;font-weight:900;padding:20px 16px;color:var(--sign)}#warn.go{animation:warn 2s both}
+#hint{bottom:calc(27% + var(--bot));font-size:20px}#hint.go{animation:hint 3.6s both}
+#hurt{position:absolute;inset:0;opacity:0;background:radial-gradient(transparent 35%,rgba(226,40,20,.75))}#hurt.go{animation:fade .6s}
+@keyframes slam{0%{opacity:0;transform:scale(2)}9%{opacity:1;transform:scale(.95)}14%,84%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.04)}}
+@keyframes warn{0%,100%{opacity:0}10%,30%,50%,85%{opacity:1}20%,40%{opacity:.45}}
+@keyframes hint{0%,100%{opacity:0}10%,85%{opacity:1}}
+@keyframes fade{0%{opacity:1}100%{opacity:0}}
+@keyframes blink{to{opacity:.45}}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;padding:var(--top) 22px var(--bot);overflow:auto}
+.screen.on{display:flex}
+#title{justify-content:space-between;background:linear-gradient(rgba(13,19,15,.25),transparent 32%,transparent 46%,rgba(13,19,15,.93) 76%)}
+.sign{position:relative;width:min(64vw,34vh,270px);aspect-ratio:1;margin-top:26px;flex:none}
+.sign svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 7px 0 rgba(0,0,0,.4))}
+.panel{width:100%;max-width:400px;display:flex;flex-direction:column;gap:12px}
+.btn{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:58px;padding:9px 18px;background:rgba(244,238,219,.13);border:2px solid rgba(244,238,219,.55);font-size:22px;font-weight:900;text-align:left}
+.btn small{font-size:15px;font-weight:700}
+.btn.main{background:var(--sign);border-color:var(--sign);color:var(--ink)}
+.btn:active:not(:disabled){transform:translateY(2px);filter:brightness(1.15)}.btn:disabled{opacity:.5}
+.btn.mid{justify-content:center}
+.seg{display:flex;border:2px solid rgba(244,238,219,.55)}
+.seg button{flex:1;min-height:48px;font-size:17px;font-weight:900}.seg button+button{border-left:2px solid rgba(244,238,219,.55)}
+.seg [aria-pressed=true]{background:var(--bone);color:var(--ink)}
+.opts{display:flex;justify-content:space-between}.opts button{min-height:48px;padding:0 6px;font-size:16px;display:flex;align-items:center;gap:8px}
+.opts button::before{content:"";width:16px;height:16px;border:2px solid var(--bone)}.opts [aria-pressed=true]::before{background:var(--sign);box-shadow:inset 0 0 0 2px var(--ink)}
+.dim{background:rgba(13,19,15,.84);justify-content:center;gap:24px}
+h2{font-size:42px;line-height:1.02;font-weight:900;font-style:italic;text-align:center}
+#count{font-size:120px;line-height:1;font-weight:900;color:var(--sign);font-variant-numeric:tabular-nums}
+#rank{font-size:130px;line-height:.95;font-weight:900;font-style:italic;color:var(--sign);-webkit-text-stroke:3px var(--ink);text-shadow:0 7px 0 var(--ink)}
+#rscore{font-size:46px;font-weight:900;line-height:1;text-align:center}#rnew{text-align:center;color:var(--sign)}
+dl{width:100%;max-width:400px;display:grid;grid-template-columns:1fr auto;row-gap:8px;border-block:2px solid rgba(244,238,219,.3);padding:12px 0;font-size:19px}dd{font-weight:900;text-align:right}
+@media (max-height:640px){.sign{width:150px;margin-top:8px}.panel{gap:8px}.btn{min-height:50px}#rank{font-size:80px}.dim{gap:14px}}
+@media (prefers-reduced-motion:reduce){#hp.low i{animation:none}}
+</style>
+</head>
+<body data-screen="title">
+<canvas id="gl"></canvas>
+<canvas id="rings"></canvas>
+<div id="hud">
+  <div id="hurt"></div>
+  <div id="bar"><div id="hp"><i></i></div><div id="score">0</div><button id="pausebtn" aria-label="Pause"></button></div>
+  <div id="combo"></div>
+  <div id="boss"><span></span><div><i></i></div></div>
+  <div id="banner" class="msg"><b></b><span></span></div>
+  <div id="flash" class="msg"></div><div id="warn" class="msg"></div><div id="hint" class="msg"></div>
+</div>
+<section id="title" class="screen on">
+  <h1 class="sign" aria-label="Dino Convoy"><svg viewBox="0 0 200 200" aria-hidden="true">
+    <g transform="rotate(45 100 100)"><rect x="31" y="31" width="138" height="138" rx="12" fill="#f7bd22"/><rect x="38" y="38" width="124" height="124" rx="7" fill="none" stroke="#15160f" stroke-width="4.5"/></g>
+    <g fill="#15160f" font-family="Roboto Condensed,sans-serif-condensed,Arial Narrow,sans-serif" font-weight="900" text-anchor="middle"><text x="100" y="125" font-size="43" textLength="104" lengthAdjust="spacingAndGlyphs">DINO</text><text x="100" y="152" font-size="26" textLength="76" lengthAdjust="spacingAndGlyphs">CONVOY</text></g>
+    <path transform="translate(8 -8) scale(.92)" fill="#15160f" d="M52 82c8-2 12-9 21-12 10-4 20-4 29-1l3-14c4 3 7 6 9 10l4-9c3 4 5 8 6 12l17-7-10 13 17-1-16 7c4 3 6 6 9 7l-3 5c-7 0-12-1-17-3l-5 2 1 10h-9l-2-9-22 0-3 9h-9l1-12c-8-4-14-6-21-7z"/>
+  </svg></h1>
+  <div class="panel">
+    <button id="s1" class="btn main">Jungle River<small></small></button>
+    <button id="s2" class="btn">Ruined Station<small></small></button>
+    <div class="seg" id="levels"><button data-l="easy">Easy</button><button data-l="normal">Normal</button><button data-l="hard">Hard</button></div>
+    <div class="opts"><button data-opt="sound">Sound</button><button data-opt="music">Music</button><button data-opt="haptics">Vibration</button></div>
+  </div>
+</section>
+<section id="pause" class="screen dim"><h2>Paused</h2><div class="panel"><button id="resume" class="btn main mid">Resume</button><button id="restart" class="btn mid">Restart stage</button><button id="quit" class="btn mid">Quit to menu</button><div class="opts"><button data-opt="sound">Sound</button><button data-opt="music">Music</button><button data-opt="haptics">Vibration</button></div></div></section>
+<section id="cont" class="screen dim"><h2>Truck wrecked. Keep going?</h2><div id="count">9</div><div class="panel"><button id="yes" class="btn main">Continue<small>Costs half your score</small></button><button id="no" class="btn mid">Give up</button></div></section>
+<section id="done" class="screen dim"><h2 id="rtitle"></h2><div id="rank"></div><div><div id="rscore"></div><div id="rnew"></div></div><dl><dt>Accuracy</dt><dd id="racc"></dd><dt>Longest combo</dt><dd id="rcombo"></dd><dt>Truck health</dt><dd id="rhp"></dd></dl><div class="panel"><button id="next" class="btn main mid">Next: Ruined Station</button><button id="again" class="btn mid">Play again</button><button id="home" class="btn mid">Menu</button></div></section>
+<script src="game.js"></script>
+</body>
+</html>

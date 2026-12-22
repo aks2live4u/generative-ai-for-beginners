@@ -1,0 +1,16 @@
+{
+  "name": "dino-convoy",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=chrome80 --outfile=../app/src/main/assets/game.js && node -e \"require('fs').copyFileSync('index.html','../app/src/main/assets/index.html')\"",
+    "test": "node test/playthrough.cjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}
